@@ -1,8 +1,6 @@
 from logic_core import normalize, tokenize, has_modal_ops
-from nl_translate import maybe_translate
 from prop_logic import prop_validity
 from modal_logic import modal_validity
-
 
 
 def validity():
@@ -11,10 +9,7 @@ def validity():
     # str
     conclusion = input("Enter conclusion: ").strip()
     
-    # --- Data Preparation ---
-        
-    # NL -> Symbolic: Translates natural language to logic symbols if necessary.
-    premises, conclusion = maybe_translate(premises, conclusion)
+    # --- Data Preparation --- 
     
     # list[str] -> normalized list[str] -> tokenized list[list[str]]
     # premise_tokens: list[list[str]]
@@ -34,7 +29,7 @@ def validity():
     # Routes to modal logic engine if modal operators are present in the tokens.
     if has_modal_ops(all_tokens):
         print("(Modal operators detected: routing to modal tableau engine.)")
-        modal_validity(premises, conclusion, premise_tokens, conclusion_tokens, include_truth_table=False)
+        modal_validity(premises, conclusion, premise_tokens, conclusion_tokens)
         return
        
         # --- Prop Logic Engine ---
@@ -42,6 +37,7 @@ def validity():
     # (list[str], str, list[list[str]], list[str]) -> None
     # Evaluates and prints truth table and logical properties.
     prop_validity(premises, conclusion, premise_tokens, conclusion_tokens)
+
 
 if __name__ == "__main__":
     # Start the interactive CLI
