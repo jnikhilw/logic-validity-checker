@@ -1,6 +1,7 @@
 from logic_core import to_rpn, eval_rpn, truthtable
 from utils import print_truth_table
 
+
 def prop_check(premises, conclusion, premise_tokens, conclusion_tokens, include_truth_table=False):
     
     # --- Data analysis ---
@@ -86,7 +87,7 @@ def prop_check(premises, conclusion, premise_tokens, conclusion_tokens, include_
         conclusion_kind = "CONTRADICTION"
                
                     
-    # --- Returns logical properties  ---
+    # Returns logical properties
     
     return {
         "premise_rpns": premise_rpns,
@@ -130,7 +131,7 @@ def prop_validity(premises, conclusion, premise_tokens, conclusion_tokens):
             valuations
         )
 
-    # Prints / UX
+    # Prints
     if result["premises_satisfiable"]:
         print("Premises are satisfiable.")
     else:

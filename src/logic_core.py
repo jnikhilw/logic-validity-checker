@@ -21,6 +21,22 @@ ALIASES = {
 }
 
 
+# Defines the binding strength for classical and modal operators.
+# Higher values indicate tighter binding.
+PRECEDENCE = {
+    "[]": 5,
+    "<>": 5,
+    "~": 4,
+    "&": 3,
+    "|": 2,
+    "->": 1,
+    "<->": 0,
+}
+
+
+RIGHT_ASSOC = {"~", "[]", "<>", "->"}
+OPERATORS = set(PRECEDENCE.keys())
+
 # Time: O(a * n), where n is formula length and a is the number of aliases (a=15).
 # Space: O(n) to store intermediate and final normalized strings.
 # str -> str
@@ -145,22 +161,6 @@ def truthtable(variables: list[str]) -> list[dict[str, bool]]:
             valuation[var] = (bit == "1")
         rows.append(valuation)
     return rows
-
-
-# Defines the binding strength for classical and modal operators.
-# Higher values indicate tighter binding.
-PRECEDENCE = {
-    "[]": 5,
-    "<>": 5,
-    "~": 4,
-    "&": 3,
-    "|": 2,
-    "->": 1,
-    "<->": 0,
-}
-
-RIGHT_ASSOC = {"~", "[]", "<>", "->"}
-OPERATORS = set(PRECEDENCE.keys())
 
 
 # Time: O(n), where n is the number of tokens.

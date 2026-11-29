@@ -65,8 +65,8 @@ PREC = {
     "&":   4,
 }
 
-RIGHT_ASSOC = {"->", "<->"} 
 
+RIGHT_ASSOC = {"->", "<->"} 
 UNARY = {"~", "[]", "<>"}
 
 # Time: O(n), where n is the number of tokens 
@@ -165,15 +165,16 @@ def parse(tokens: List[str]):
 # F -> F
 # Returns ¬f or ¬(¬A) = A.
 def negate(f: F) -> F:
-    """Return ¬f, or ¬(¬A) = A."""
     if isinstance(f, Not):
         return f.a
     return Not(f)
+
 
 # F -> bool
 # Returns True if f is a variable or the negation of a variable
 def is_literal(f: F):
     return isinstance(f, Var) or (isinstance(f, Not) and isinstance(f.a, Var))
+
 
 # (Set[F], F) -> bool
 # True iff f is a literal and its negation is already present in existing.
@@ -247,9 +248,11 @@ def ensure_world(b: Branch, w: World) -> None:
     b.labels.setdefault(w, set())
     b.R.setdefault(w, set())
     
+    
 def successors(b: Branch, w: World) -> Set[World]:
     ensure_world(b, w)
     return b.R[w]
+    
     
 def add_R(b: Branch, w: World, v: World) -> None:
     ensure_world(b, w)
@@ -261,7 +264,8 @@ def add_R(b: Branch, w: World, v: World) -> None:
     for f in b.labels[w]:
         if isinstance(f, Box):
             b.add_formula(v, f.a)
-            
+   
+   
 def clone_branch(b: Branch) -> Branch:
     nb = Branch()
     nb.labels = {w: set(fs) for w, fs in b.labels.items()}
@@ -296,32 +300,47 @@ def expand_one(branch: Branch) -> Optional[List[Branch]]:
 
     w, f = branch.todo.pop()
     
+    # --- Alpha rules ---
+    
+    # Conjunction
     if isinstance(f, And):
         branch.add_formula(w, f.a)
         branch.add_formula(w, f.b)
         return [branch]
     
+    # Double Negation 
     if isinstance(f, Not) and isinstance(f.a, Not):
-        branch.add_formula(w, f.a.a)
+        branch.add_formula(w, f.a.a) 
         return [branch]
     
-    if isinstance(f, Iff):
-        branch.add_formula(w, Imp(f.a, f.b))
-        branch.add_formula(w, Imp(f.b, f.a))
-        return [branch]
-    
+    # Negated Disjunction 
     if isinstance(f, Not) and isinstance(f.a, Or):
         branch.add_formula(w, Not(f.a.a))
         branch.add_formula(w, Not(f.a.b))
-    
         return [branch]
     
+    # Negated Conditional 
     if isinstance(f, Not) and isinstance(f.a, Imp):
         branch.add_formula(w, f.a.a)
         branch.add_formula(w, Not(f.a.b))
+        return [branch]
+
+    # --- Beta rules ---
     
-        return [branch]    
+    # Biconditional
+    if isinstance(f, Iff):
+        b1 = clone_branch(branch)
+        b2 = clone_branch(branch)
     
+        b1.add_formula(w, f.a)
+        b1.add_formula(w, f.b)
+    
+        b2.add_formula(w, Not(f.a))
+        b2.add_formula(w, Not(f.b))
+    
+        return [b1, b2]
+    
+    # Negated Biconditional
     if isinstance(f, Not) and isinstance(f.a, Iff):
     
         b1 = clone_branch(branch)
@@ -335,6 +354,7 @@ def expand_one(branch: Branch) -> Optional[List[Branch]]:
     
         return [b1,b2]
     
+    # Disjunction 
     if isinstance(f, Or):
         b1 = clone_branch(branch)
         b2 = clone_branch(branch)
@@ -344,6 +364,7 @@ def expand_one(branch: Branch) -> Optional[List[Branch]]:
     
         return [b1, b2]
     
+    # Conditional 
     if isinstance(f, Imp):
         b1 = clone_branch(branch)
         b2 = clone_branch(branch)
@@ -353,6 +374,7 @@ def expand_one(branch: Branch) -> Optional[List[Branch]]:
     
         return [b1, b2]
     
+     # Negated Conjunction 
     if isinstance(f, Not) and isinstance(f.a, And):
         b1 = clone_branch(branch)
         b2 = clone_branch(branch)
@@ -360,36 +382,38 @@ def expand_one(branch: Branch) -> Optional[List[Branch]]:
         b1.add_formula(w, Not(f.a.a))
         b2.add_formula(w, Not(f.a.b))
     
-        return [b1, b2]    
+        return [b1, b2]
     
+    # --- Modal Tableau rules ---
+    
+    # Possibly  
     if isinstance(f, Dia):
         v = branch.new_world()
         add_R(branch, w, v)
         branch.add_formula(v, f.a)
         return [branch]
     
+    # Necessarily 
     if isinstance(f, Box):
         for v in successors(branch, w):
             branch.add_formula(v, f.a)
         return [branch]    
     
+    # Not Necessarily 
     if isinstance(f, Not) and isinstance(f.a, Box):
         branch.add_formula(w, Dia(Not(f.a.a)))
         return [branch]
     
-    
+    # Not Possibly  
     if isinstance(f, Not) and isinstance(f.a, Dia):
         branch.add_formula(w, Box(Not(f.a.a)))
         return [branch]
-
     
     if is_literal(f):
         return [branch]
     
     raise ValueError(f"Unhandled formula type: {f}")    
     
-    
-
 
 def tableau_satisfiable(root: Branch) -> Tuple[bool, Optional[Branch]]:
     """
@@ -422,6 +446,7 @@ def tableau_satisfiable(root: Branch) -> Tuple[bool, Optional[Branch]]:
                 agenda.append(new_branch)
 
     return False, None
+
 
 def print_countermodel(branch):
     print("\nCountermodel:")
@@ -457,6 +482,7 @@ def modal_validity(premises, conclusion, premise_tokens, conclusion_tokens):
         
     else:
         print("VALID in K")
+     
         
 def test_modal(premises, conclusion):
     premise_tokens = [tokenize(normalize(p)) for p in premises]
@@ -468,5 +494,3 @@ def test_modal(premises, conclusion):
         premise_tokens,
         conclusion_tokens
     )
-    
-
